@@ -413,6 +413,8 @@ Fired when a deposit is completed successfully.
     "amount": 50000,
     "currency": "NGN",
     "fee": 500,
+    "balance": "149500.00",
+    "availableBalance": "149500.00",
     "reference": "dep-20240115-002",
     "status": "completed",
     "transactionType": "deposit",
@@ -548,7 +550,13 @@ Fired when a transfer fails.
 
 ### wallet.balance.updated
 
-Fired when a wallet balance is updated.
+Fired when an NGN customer wallet balance changes after an internal transfer or
+an administrative balance reconciliation.
+
+For internal transfers, the sender receives an event with `type` set to
+`withdrawal`, while the recipient receives an event with `type` set to
+`deposit`. The `walletId`, `customerId`, and `accountNumber` identify the exact
+customer wallet whose balances are included in the event.
 
 ```json
 {
@@ -569,13 +577,48 @@ Fired when a wallet balance is updated.
     "amount": 25000,
     "currency": "NGN",
     "reference": "bal-20240115-001",
-    "type": "withdrawal / deposit",
+    "type": "deposit",
+    "walletId": "22222222-2222-4222-8222-222222222222",
     "customerId": "11111111-1111-4111-8111-111111111111",
+    "accountNumber": "0987654321",
+    "balance": "75000.00",
+    "availableBalance": "75000.00",
     "narration": "Transfer between accounts",
     "timestamp": "2024-01-15T14:00:00Z"
   }
 }
 ```
+
+When an administrator reconciles a customer wallet against its provider
+balance and a discrepancy is found, the event uses `reconciliation` as its
+type and `balance_reconciliation` as its reason:
+
+```json
+{
+  "eventType": "wallet.balance.updated",
+  "eventId": "evt_balance_reconciliation_1",
+  "timestamp": "2024-01-15T14:30:00Z",
+  "data": {
+    "type": "reconciliation",
+    "reason": "balance_reconciliation",
+    "walletId": "22222222-2222-4222-8222-222222222222",
+    "customerId": "11111111-1111-4111-8111-111111111111",
+    "accountNumber": "0987654321",
+    "currency": "NGN",
+    "previousBalance": "5000.00",
+    "previousAvailableBalance": "4500.00",
+    "balance": "6000.00",
+    "availableBalance": "5948.40",
+    "adjustmentAmount": "1000.00",
+    "availableBalanceAdjustment": "1448.40",
+    "reference": "REC_7H2K9Q4M1P",
+    "timestamp": "2024-01-15T14:30:00Z"
+  }
+}
+```
+
+The reconciliation event is sent only when the stored balance is changed. If
+the stored and provider balances already match, no event is emitted.
 
 ## Example Handler
 
